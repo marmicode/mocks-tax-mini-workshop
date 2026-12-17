@@ -11,6 +11,8 @@ export interface RecipeSearchParams {
   maxIngredientCount: number | null;
   maxStepCount: number | null;
   courses?: Course[];
+  /* On this search endpoint, empty arrays generally mean including all values. */
+  includedIngredients?: string[];
 }
 
 export function createRecipeSearchParams(
