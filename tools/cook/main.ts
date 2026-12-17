@@ -15,6 +15,7 @@ const SOLUTION_SUFFIX = '-solution';
 const COOKING_BRANCH = 'cooking';
 const FOCUSED_APP = 'whiskmate';
 const KEPT_APPS = [FOCUSED_APP, 'server'];
+const VITE_CACHE_DIR = 'node_modules/.vite';
 
 export async function main(args: string[], ctx: Context) {
   const parsedArgs = parseArgs(args);
@@ -374,6 +375,10 @@ function focusOnProject(ctx: Context, project: string) {
     project,
   );
   const focusedAppDir = join('apps', FOCUSED_APP);
+  /* Git-ignored leftovers (e.g. `.angular`, `.DS_Store`) from a previous
+   * cooking session survive `git switch` and `git clean -df`, keeping
+   * `apps/whiskmate` around, so renaming onto it would fail. */
+  fileSystemAdapter.removeDir(focusedAppDir);
   fileSystemAdapter.renameDir(projectDir, focusedAppDir);
   fileSystemAdapter.removeDir(join(focusedAppDir, 'workspace'));
 
@@ -420,6 +425,7 @@ async function prepareCookingBranch(ctx: Context) {
   const {
     commandRunner,
     config: { base },
+    fileSystemAdapter,
   } = ctx;
   const branch = COOKING_BRANCH;
   await maybeWipeout(ctx);
@@ -431,6 +437,9 @@ async function prepareCookingBranch(ctx: Context) {
   commandRunner.executeCommand(`git switch -c ${branch}`);
   /* Drop the Nx cache from the previous workspace layout. */
   commandRunner.executeCommand('nx reset');
+  /* Drop the Vite dependency cache too: every exercise shares `apps/whiskmate`,
+   * and a stale pre-bundle from another exercise breaks browser-mode tests. */
+  fileSystemAdapter.removeDir(VITE_CACHE_DIR);
 }
 
 async function maybeWipeout(ctx: Context) {
